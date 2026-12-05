@@ -1,0 +1,22 @@
+cat << 'EOF' > .gitignore
+# Секрети та змінні середовища
+.env
+.env.*
+
+# Віртуальне середовище та кеш Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Локальні бази даних і тимчасові артефакти виконання
+chroma_health_db/
+agent_state.db
+agent_state.db-shm
+agent_state.db-wal
+
+# Системні файли macOS
+.DS_Store
+EOF

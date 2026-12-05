@@ -1,0 +1,90 @@
+{
+  "test_query": "Мені 35 років, вага 82 кг, зріст 178 см. Часто болить голова та відчуваю втому. Що порадите?",
+  "architecture_comparison": [
+    {
+      "architecture": "ReAct",
+      "model": "openai/gpt-4o-mini",
+      "duration_sec": 10.059,
+      "llm_calls": 2,
+      "tool_calls_count": 3,
+      "tools_used": [
+        "bmi_calculator",
+        "symptom_lookup",
+        "symptom_lookup"
+      ],
+      "quality_score": "6/6",
+      "quality_checks": {
+        "has_bmi_value": true,
+        "has_headache_info": true,
+        "has_fatigue_info": true,
+        "has_lifestyle_advice": true,
+        "has_doctor_recommendation": true,
+        "has_disclaimer_banner": true
+      }
+    },
+    {
+      "architecture": "Plan-and-Execute",
+      "model": "openai/gpt-4o-mini",
+      "duration_sec": 25.758,
+      "llm_calls": 10,
+      "tool_calls_count": 3,
+      "tools_used": [
+        "bmi_calculator",
+        "symptom_lookup",
+        "search_health_kb"
+      ],
+      "quality_score": "6/6",
+      "quality_checks": {
+        "has_bmi_value": true,
+        "has_headache_info": true,
+        "has_fatigue_info": true,
+        "has_lifestyle_advice": true,
+        "has_doctor_recommendation": true,
+        "has_disclaimer_banner": true
+      }
+    }
+  ],
+  "llm_provider_comparison": [
+    {
+      "model": "openai/gpt-4o-mini",
+      "status": "ok",
+      "duration_sec": 9.39,
+      "llm_calls": 2,
+      "tool_calls_count": 3,
+      "tools_used": [
+        "bmi_calculator",
+        "symptom_lookup",
+        "symptom_lookup"
+      ],
+      "quality_score": "6/6"
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "status": "ok",
+      "duration_sec": 14.101,
+      "llm_calls": 2,
+      "tool_calls_count": 4,
+      "tools_used": [
+        "bmi_calculator",
+        "symptom_lookup",
+        "symptom_lookup",
+        "search_health_kb"
+      ],
+      "quality_score": "6/6"
+    },
+    {
+      "model": "anthropic/claude-haiku-4.5",
+      "status": "ok",
+      "duration_sec": 8.536,
+      "llm_calls": 2,
+      "tool_calls_count": 4,
+      "tools_used": [
+        "symptom_lookup",
+        "symptom_lookup",
+        "bmi_calculator",
+        "calorie_calculator"
+      ],
+      "quality_score": "5/6"
+    }
+  ]
+}
