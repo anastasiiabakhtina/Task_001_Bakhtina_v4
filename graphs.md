@@ -1,6 +1,6 @@
-# Візуалізація графів LangGraph («Health Info»)
+# Візуалізація графів LangGraph
 
-## 1. ReAct Agent (із захистами та вузлом HITL)
+## 1. ReAct Agent (із захисними механізмами та точкою HITL)
 
 ```mermaid
 ---
@@ -19,10 +19,10 @@ graph TD;
 	agent -.-> finalize;
 	agent -.-> risky_tool_node;
 	agent -.-> safe_tools;
-	risky_tool_node -.-> agent;
-	risky_tool_node -.-> finalize;
+	risky_tool_node --> agent;
 	safe_tools -.-> agent;
 	safe_tools -.-> finalize;
+	safe_tools -.-> risky_tool_node;
 	finalize --> __end__;
 	classDef default fill:#f2f0ff,line-height:1.2
 	classDef first fill-opacity:0

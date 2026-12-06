@@ -1,4 +1,3 @@
-cat << 'EOF' > .gitignore
 # Секрети та змінні середовища
 .env
 .env.*
@@ -19,4 +18,3 @@ agent_state.db-wal
 
 # Системні файли macOS
 .DS_Store
-EOF

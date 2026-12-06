@@ -1,15 +1,26 @@
+"""
+Модуль Agentic RAG на базі ChromaDB:
+- 10 курованих документів із настанов ВООЗ, МОЗ України та NIH ODS;
+- опційне підвантаження свіжих рекомендацій з публічного OData API ВООЗ (cms.who.int);
+- реєстрація пошуку у ChromaDB як автоматичного fallback для довідкових tools;
+- підтримка ін'єкції custom embedding_function для повністю офлайн-тестів.
+"""
+
+from __future__ import annotations
+
 import json
 import re
 import urllib.request
 from pathlib import Path
-from pathlib import Path
 from typing import Any, Literal
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from langchain_core.documents import Document
+from langchain_core.embeddings import Embeddings
 from langchain_core.tools import StructuredTool
 from langchain_chroma import Chroma
 
 from config import get_embeddings, logger
+from safety import detect_prompt_injection
 from tools import register_kb_fallback
 
 CHROMA_DIR = str(Path(__file__).parent / "chroma_health_db")
@@ -164,14 +175,11 @@ HEALTH_DOCUMENTS: list[Document] = [
 
 
 # ==============================================================================
-# 2. Ініціалізація ChromaDB
-# ==============================================================================
-
-# ==============================================================================
-# 2. Ініціалізація ChromaDB
+# 2. Ініціалізація ChromaDB та опційне завантаження з WHO OData API
 # ==============================================================================
 
 _vectorstore: Chroma | None = None
+
 
 def fetch_who_api_docs(limit: int = 3) -> list[Document]:
     """Опційно завантажує свіжі рекомендації з публічного OData API ВООЗ при створенні індексу."""
@@ -206,22 +214,26 @@ def fetch_who_api_docs(limit: int = 3) -> list[Document]:
         return []
 
 
-def get_vectorstore() -> Chroma:
-    """Повертає ініціалізовану колекцію ChromaDB (створює та наповнює при першому запуску)."""
+def configure_vectorstore(
+    persist_directory: str | None = None,
+    embedding_function: Embeddings | None = None,
+    fetch_remote: bool = False,
+) -> Chroma:
+    """Створює або переініціалізує колекцію ChromaDB (зручно для ізольованих тестів)."""
     global _vectorstore
-    if _vectorstore is not None:
-        return _vectorstore
+    target_dir = persist_directory or CHROMA_DIR
+    emb_fn = embedding_function or get_embeddings()
 
     vs = Chroma(
         collection_name=COLLECTION_NAME,
-        embedding_function=get_embeddings(),
-        persist_directory=CHROMA_DIR,
+        embedding_function=emb_fn,
+        persist_directory=target_dir,
     )
 
     if vs._collection.count() == 0:
-        who_docs = fetch_who_api_docs(limit=3)
+        who_docs = fetch_who_api_docs(limit=3) if fetch_remote else []
         all_docs = [*HEALTH_DOCUMENTS, *who_docs]
-        logger.info("Індексація %d документів у ChromaDB (%s)...", len(all_docs), CHROMA_DIR)
+        logger.info("Індексація %d документів у ChromaDB (%s)...", len(all_docs), target_dir)
         vs.add_documents(
             documents=all_docs,
             ids=[doc.metadata["doc_id"] for doc in all_docs],
@@ -230,6 +242,14 @@ def get_vectorstore() -> Chroma:
 
     _vectorstore = vs
     return _vectorstore
+
+
+def get_vectorstore() -> Chroma:
+    """Повертає ініціалізовану колекцію ChromaDB."""
+    global _vectorstore
+    if _vectorstore is not None:
+        return _vectorstore
+    return configure_vectorstore(fetch_remote=True)
 
 
 def query_kb_raw(
@@ -258,7 +278,6 @@ def query_kb_raw(
     return hits
 
 
-# Реєструємо пошук у ChromaDB як автоматичний fallback для tools.py
 register_kb_fallback(lambda q: query_kb_raw(q, k=2))
 
 
@@ -291,6 +310,15 @@ class KnowledgeSearchSchema(BaseModel):
         le=5,
         description="Кількість документів для повернення (1–5).",
     )
+
+    @field_validator("query")
+    @classmethod
+    def sanitize_query(cls, v: str) -> str:
+        err = detect_prompt_injection(v)
+        if err:
+            raise ValueError(err)
+        return v
+
 
 def search_health_kb_fn(
     query: str,
